@@ -6,11 +6,14 @@ import {
   Platform,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
 } from "react-native";
+import * as Location from "expo-location";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Picker } from "@react-native-picker/picker";
 import { globalStyles, colors } from "../styles/styles";
 import { validateHikeForm } from "../utils/validate";
+import { Ionicons } from "@expo/vector-icons";
 
 const formatDate = (date) => {
   if (!date) return "";
@@ -28,6 +31,7 @@ export default function HikeForm({ initialValues, onSubmit, submitLabel }) {
   const [form, setFormData] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [loadingLocation, setLoadingLocation] = useState(false);
 
   const updateField = (key, value) => {
     setFormData({
@@ -39,6 +43,53 @@ export default function HikeForm({ initialValues, onSubmit, submitLabel }) {
         ...errors,
         [key]: null,
       });
+    }
+  };
+
+  const fillCurrentLocation = async () => {
+    try {
+      setLoadingLocation(true);
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        alert("Permission to access location was denied");
+        setLoadingLocation(false);
+        return;
+      }
+
+      const isEnabled = await Location.hasServicesEnabledAsync();
+      if (!isEnabled) {
+        alert(
+          "Location services are disabled on your device. Please enable them in your phone settings to use this feature."
+        );
+        setLoadingLocation(false);
+        return;
+      }
+
+      const userLocation = await Location.getCurrentPositionAsync({});
+      const coords = userLocation.coords;
+
+      const [place] = await Location.reverseGeocodeAsync({
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+      });
+
+      console.log("Reverse geocode result:", place);
+      const address = [
+        place.name,
+        place.street,
+        place.city,
+        place.subregion,
+        place.region,
+        place.country,
+      ]
+        .filter(Boolean)
+        .join(", ");
+      updateField("location", address);
+    } catch (error) {
+      console.error("Error getting location:", error);
+      alert("Could not get Location: ");
+    } finally {
+      setLoadingLocation(false);
     }
   };
 
@@ -80,12 +131,34 @@ export default function HikeForm({ initialValues, onSubmit, submitLabel }) {
       <ErrorText field="name" />
 
       <Text style={globalStyles.label}>Location</Text>
-      <TextInput
-        style={globalStyles.input}
-        placeholder="Location"
-        value={form.location}
-        onChangeText={(v) => updateField("location", v)}
-      />
+
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <TextInput
+          style={[globalStyles.input, { flex: 1 }]}
+          placeholder="Location"
+          value={form.location}
+          onChangeText={(v) => updateField("location", v)}
+        />
+        <TouchableOpacity
+          onPress={fillCurrentLocation}
+          style={{
+            marginLeft: 8,
+            width: 50,
+            height: 50,
+            justifyContent: "center",
+            alignItems: "center",
+            backgroundColor: colors.primary,
+            borderRadius: 10,
+            marginBottom: 12,
+          }}
+        >
+          {loadingLocation ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Ionicons name="location-sharp" size={24} color="#fff" />
+          )}
+        </TouchableOpacity>
+      </View>
       <ErrorText field="location" />
 
       <Text style={globalStyles.label}>Date</Text>
