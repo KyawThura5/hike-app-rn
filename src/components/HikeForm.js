@@ -163,10 +163,7 @@ export default function HikeForm({ initialValues, onSubmit, submitLabel }) {
 
       <Text style={globalStyles.label}>Date</Text>
       <TouchableOpacity
-        style={[
-          globalStyles.input,
-          errors.date && { borderColor: colors.error || "red" },
-        ]}
+        style={[globalStyles.input, errors.date]}
         onPress={() => setShowDatePicker(true)}
       >
         <Text style={{ color: form.date ? colors.text : colors.placeholder }}>

@@ -28,7 +28,7 @@ export default function AddHikeScreen({ navigation }) {
     Parking: ${form.parkingAvailable}
     Trail Type: ${form.trailType || "N/A"}
     Description: ${form.description || "N/A"}
-    Parking Cost: ${form.parkingCost || "0"};`;
+    Parking Cost: ${form.parkingCost || "0"}`;
 
     Alert.alert("Confirm Hike Details", confirmMessage, [
       {
